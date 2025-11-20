@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Livestock Guardian</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+        .container {
+            width: 90%;
+            margin: auto;
+            overflow: hidden;
+        }
+        header {
+            background: #35424a;
+            color: #ffffff;
+            padding-top: 30px;
+            min-height: 70px;
+            border-bottom: #e8491d 3px solid;
+        }
+        header a {
+            color: #ffffff;
+            text-decoration: none;
+            text-transform: uppercase;
+            font-size: 16px;
+        }
+        header ul {
+            margin: 0;
+            padding: 0;
+        }
+        header li {
+            float: left;
+            display: inline;
+            padding: 0 20px 0 20px;
+        }
+        header #branding {
+            float: left;
+        }
+        header #branding h1 {
+            margin: 0;
+        }
+        header nav {
+            float: right;
+            margin-top: 10px;
+        }
+        .tab-content {
+            display: none;
+            padding: 20px;
+            background: #ffffff;
+            margin-top: 20px;
+        }
+        .active {
+            display: block;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        form {
+            margin-bottom: 20px;
+        }
+        input, select, button {
+            padding: 10px;
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div id="branding">
+                <h1>Livestock Guardian</h1>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="#" onclick="openTab('market')">Market Prices</a></li>
+                    <li><a href="#" onclick="openTab('health')">Animal Health</a></li>
+                    <li><a href="#" onclick="openTab('heritage')">Digital Heritage</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Market Prices Tab -->
+        <div id="market" class="tab-content active">
+            <h2>Market Prices</h2>
+            <form id="priceForm">
+                <input type="text" id="marketInput" placeholder="Market" required>
+                <select id="animalTypeInput" required>
+                    <option value="goat">Goat</option>
+                    <option value="cattle">Cattle</option>
+                    <option value="sheep">Sheep</option>
+                </select>
+                <input type="number" id="priceInput" placeholder="Price (ETB)" step="0.01" required>
+                <select id="qualityInput" required>
+                    <option value="good">Good</option>
+                    <option value="average">Average</option>
+                    <option value="poor">Poor</option>
+                </select>
+                <button type="submit">Add Price</button>
+            </form>
+            <h3>Current Prices</h3>
+            <table id="priceTable">
+                <thead>
+                    <tr>
+                        <th>Market</th>
+                        <th>Animal Type</th>
+                        <th>Price (ETB)</th>
+                        <th>Date</th>
+                        <th>Quality</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Filled by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Animal Health Tab -->
+        <div id="health" class="tab-content">
+            <h2>Animal Health Checker</h2>
+            <form id="symptomForm">
+                <select id="healthAnimalType" required>
+                    <option value="goat">Goat</option>
+                    <option value="cattle">Cattle</option>
+                    <option value="sheep">Sheep</option>
+                </select>
+                <input type="text" id="symptomInput" placeholder="Enter symptom" required>
+                <button type="submit">Check Symptoms</button>
+            </form>
+            <div id="healthResults">
+                <!-- Results will be displayed here -->
+            </div>
+        </div>
+
+        <!-- Digital Heritage Tab -->
+        <div id="heritage" class="tab-content">
+            <h2>Digital Heritage</h2>
+            <form id="livestockForm">
+                <input type="text" id="animalId" placeholder="Animal ID" required>
+                <input type="text" id="breed" placeholder="Breed" required>
+                <input type="text" id="ownerPhone" placeholder="Owner Phone" required>
+                <input type="date" id="birthDate" required>
+                <input type="text" id="parentIds" placeholder="Parent IDs (comma separated)">
+                <button type="submit">Register Livestock</button>
+            </form>
+            <h3>Search Livestock by Owner Phone</h3>
+            <input type="text" id="searchPhone" placeholder="Owner Phone">
+            <button onclick="searchLivestock()">Search</button>
+            <table id="livestockTable">
+                <thead>
+                    <tr>
+                        <th>Animal ID</th>
+                        <th>Breed</th>
+                        <th>Birth Date</th>
+                        <th>Parent IDs</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Filled by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+
+        // Tab navigation
+        function openTab(tabName) {
+            const tabs = document.getElementsByClassName('tab-content');
+            for (let tab of tabs) {
+                tab.classList.remove('active');
+            }
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Market Prices
+        document.getElementById('priceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const market = document.getElementById('marketInput').value;
+            const animal_type = document.getElementById('animalTypeInput').value;
+            const price = parseFloat(document.getElementById('priceInput').value);
+            const quality = document.getElementById('qualityInput').value;
+
+            const response = await fetch(`${API_BASE}/market-prices`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ market, animal_type, price, quality })
+            });
+
+            if (response.ok) {
+                alert('Price added successfully!');
+                loadMarketPrices();
+            } else {
+                alert('Error adding price');
+            }
+        });
+
+        async function loadMarketPrices() {
+            const response = await fetch(`${API_BASE}/market-prices?animal_type=goat&market=yabelo`);
+            const prices = await response.json();
+            const tbody = document.querySelector('#priceTable tbody');
+            tbody.innerHTML = '';
+            prices.forEach(price => {
+                const row = tbody.insertRow();
+                row.insertCell(0).textContent = price.market;
+                row.insertCell(1).textContent = price.animal_type;
+                row.insertCell(2).textContent = price.price;
+                row.insertCell(3).textContent = new Date(price.date).toLocaleString();
+                row.insertCell(4).textContent = price.quality;
+            });
+        }
+
+        // Animal Health
+        document.getElementById('symptomForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const symptoms = [document.getElementById('symptomInput').value];
+            const animal_type = document.getElementById('healthAnimalType').value;
+
+            const response = await fetch(`${API_BASE}/symptom-checker`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ symptoms, animal_type })
+            });
+
+            const results = await response.json();
+            const resultsDiv = document.getElementById('healthResults');
+            resultsDiv.innerHTML = '';
+
+            if (results.length === 0) {
+                resultsDiv.innerHTML = '<p>No matching diseases found.</p>';
+            } else {
+                results.forEach(disease => {
+                    const div = document.createElement('div');
+                    div.innerHTML = `
+                        <h3>${disease.name} (Emergency: ${disease.emergency_level})</h3>
+                        <p><strong>Symptoms:</strong> ${disease.symptoms}</p>
+                        <p><strong>Treatment:</strong> ${disease.treatment}</p>
+                    `;
+                    resultsDiv.appendChild(div);
+                });
+            }
+        });
+
+        // Digital Heritage
+        document.getElementById('livestockForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const animal_id = document.getElementById('animalId').value;
+            const breed = document.getElementById('breed').value;
+            const owner_phone = document.getElementById('ownerPhone').value;
+            const birth_date = document.getElementById('birthDate').value;
+            const parent_ids = document.getElementById('parentIds').value;
+
+            const response = await fetch(`${API_BASE}/livestock`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ animal_id, breed, owner_phone, birth_date, parent_ids })
+            });
+
+            if (response.ok) {
+                alert('Livestock registered successfully!');
+            } else {
+                alert('Error registering livestock');
+            }
+        });
+
+        async function searchLivestock() {
+            const owner_phone = document.getElementById('searchPhone').value;
+            const response = await fetch(`${API_BASE}/livestock/${owner_phone}`);
+            const animals = await response.json();
+            const tbody = document.querySelector('#livestockTable tbody');
+            tbody.innerHTML = '';
+            animals.forEach(animal => {
+                const row = tbody.insertRow();
+                row.insertCell(0).textContent = animal.animal_id;
+                row.insertCell(1).textContent = animal.breed;
+                row.insertCell(2).textContent = animal.birth_date;
+                row.insertCell(3).textContent = animal.parent_ids;
+            });
+        }
+
+        // Load market prices on page load
+        loadMarketPrices();
+    </script>
+</body>
+</html>
